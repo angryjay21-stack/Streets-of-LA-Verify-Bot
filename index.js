@@ -13,21 +13,21 @@ const {
   PermissionFlagsBits,
 } = require('discord.js');
 
-const REQUIRED_ENV = [
+const requiredVariables = [
   'DISCORD_TOKEN',
   'VERIFY_CHANNEL_ID',
   'VERIFIED_ROLE_ID',
 ];
 
-const missing = REQUIRED_ENV.filter((key) => !process.env[key]);
+const missingVariables = requiredVariables.filter((name) => !process.env[name]);
 
-if (missing.length > 0) {
-  console.error(`Missing Railway variable(s): ${missing.join(', ')}`);
+if (missingVariables.length > 0) {
+  console.error(`Missing required Railway variable(s): ${missingVariables.join(', ')}`);
   process.exit(1);
 }
 
-const VERIFY_BUTTON_ID = 'streets_of_la_verify';
-const VERIFY_MESSAGE_MARKER = 'STREETS OF LA VERIFICATION';
+const VERIFY_BUTTON_ID = '333_pvp_verify';
+const VERIFY_MESSAGE_MARKER = '333 PVP VERIFICATION';
 
 const client = new Client({
   intents: [
@@ -37,53 +37,58 @@ const client = new Client({
 });
 
 function buildVerifyMessage() {
-  const background = new AttachmentBuilder('./verify-background.png', {
-    name: 'verify-background.png',
+  const banner = new AttachmentBuilder('./333-verify-banner.png', {
+    name: '333-verify-banner.png',
   });
 
-  const logo = new AttachmentBuilder('./streets-logo.png', {
-    name: 'streets-logo.png',
+  const logo = new AttachmentBuilder('./333-logo.png', {
+    name: '333-logo.png',
   });
 
   const embed = new EmbedBuilder()
-    .setColor(0x6d28d9)
+    .setColor(0xff1111)
     .setAuthor({
-      name: 'STREETS OF LA • VERIFY BOT',
-      iconURL: 'attachment://streets-logo.png',
+      name: '333 PVP • SECURE ACCESS',
+      iconURL: 'attachment://333-logo.png',
     })
-    .setTitle('STREETS OF LA VERIFICATION')
+    .setTitle('🔐 333 PVP VERIFICATION')
     .setDescription(
       [
-        '**Verify to get access to Streets of LA.**',
+        '**Verify your account to unlock 333 PVP.**',
         '',
-        'Click the verify button below to enter the server.',
-        'Make sure you have read the rules before loading into the city.',
+        '> 333 PVP is a competitive PVP city built around action, pressure, and reputation.',
+        '',
+        '✅ Press the button below to receive access.',
+        '📖 Make sure you have read the server rules.',
+        '🎮 Once verified, you can continue into the city.',
+        '',
+        '**One click. Full access. Welcome to 333.**',
       ].join('\n')
     )
-    .setThumbnail('attachment://streets-logo.png')
-    .setImage('attachment://verify-background.png')
+    .setThumbnail('attachment://333-logo.png')
+    .setImage('attachment://333-verify-banner.png')
     .setFooter({
-      text: 'Streets of LA Verification • Secure access for new members',
-      iconURL: 'attachment://streets-logo.png',
+      text: '333 PVP • SECURE VERIFICATION SYSTEM',
+      iconURL: 'attachment://333-logo.png',
     })
     .setTimestamp();
 
   const row = new ActionRowBuilder().addComponents(
     new ButtonBuilder()
       .setCustomId(VERIFY_BUTTON_ID)
-      .setLabel('Verify')
+      .setLabel('Verify for 333 PVP')
       .setEmoji('✅')
-      .setStyle(ButtonStyle.Primary)
+      .setStyle(ButtonStyle.Danger)
   );
 
   return {
     content: [
-      '**Welcome to Streets of LA.**',
-      'Press verify below to unlock the city and get access to the server.',
+      '**WELCOME TO 333 PVP**',
+      'Press the verification button below to unlock the server.',
     ].join('\n'),
     embeds: [embed],
     components: [row],
-    files: [background, logo],
+    files: [banner, logo],
   };
 }
 
@@ -91,16 +96,17 @@ async function ensureVerifyMessage() {
   const channel = await client.channels.fetch(process.env.VERIFY_CHANNEL_ID);
 
   if (!channel || !channel.isTextBased()) {
-    throw new Error('VERIFY_CHANNEL_ID does not point to a text channel.');
+    throw new Error('VERIFY_CHANNEL_ID does not point to a text-based channel.');
   }
 
   const recentMessages = await channel.messages.fetch({ limit: 50 });
 
-  const existing = recentMessages.find((message) => {
+  const existingMessage = recentMessages.find((message) => {
     if (message.author.id !== client.user.id) return false;
 
     const hasMarker = message.embeds.some(
-      (embed) => embed.title === VERIFY_MESSAGE_MARKER
+      (embed) => embed.title === VERIFY_MESSAGE_MARKER ||
+        embed.title === '🔐 333 PVP VERIFICATION'
     );
 
     const hasButton = message.components.some((row) =>
@@ -110,22 +116,27 @@ async function ensureVerifyMessage() {
     return hasMarker && hasButton;
   });
 
-  if (existing) {
-    console.log(`Verification message already exists: ${existing.id}`);
+  if (existingMessage) {
+    console.log(`Verification panel already exists: ${existingMessage.id}`);
     return;
   }
 
-  const sent = await channel.send(buildVerifyMessage());
-  console.log(`Posted verification message: ${sent.id}`);
+  const sentMessage = await channel.send(buildVerifyMessage());
+  console.log(`Posted 333 PVP verification panel: ${sentMessage.id}`);
 }
 
-client.once(Events.ClientReady, async (bot) => {
-  console.log(`Streets of LA Verify Bot is online as ${bot.user.tag}`);
+client.once(Events.ClientReady, async (readyClient) => {
+  console.log(`333 PVP Verify Bot is online as ${readyClient.user.tag}`);
+
+  readyClient.user.setPresence({
+    activities: [{ name: '333 PVP verification' }],
+    status: 'online',
+  });
 
   try {
     await ensureVerifyMessage();
   } catch (error) {
-    console.error('Failed to create the verification message:', error);
+    console.error('Failed to create the verification panel:', error);
   }
 });
 
@@ -143,63 +154,73 @@ client.on(Events.InteractionCreate, async (interaction) => {
       return;
     }
 
+    await interaction.deferReply({ ephemeral: true });
+
     const member = await interaction.guild.members.fetch(interaction.user.id);
     const role = await interaction.guild.roles.fetch(process.env.VERIFIED_ROLE_ID);
 
     if (!role) {
-      await interaction.reply({
-        content: 'The verified role could not be found. Please contact staff.',
-        ephemeral: true,
-      });
+      await interaction.editReply(
+        'The verified role could not be found. Please contact a staff member.'
+      );
       return;
     }
 
     const botMember = interaction.guild.members.me;
 
     if (!botMember.permissions.has(PermissionFlagsBits.ManageRoles)) {
-      await interaction.reply({
-        content: 'The bot needs the Manage Roles permission. Please contact staff.',
-        ephemeral: true,
-      });
+      await interaction.editReply(
+        'The bot needs the Manage Roles permission. Please contact a staff member.'
+      );
+      return;
+    }
+
+    if (role.managed) {
+      await interaction.editReply(
+        'The configured verified role is managed by another integration and cannot be assigned.'
+      );
       return;
     }
 
     if (role.position >= botMember.roles.highest.position) {
-      await interaction.reply({
-        content: 'The verified role must be placed below the bot role. Please contact staff.',
-        ephemeral: true,
-      });
+      await interaction.editReply(
+        'The verified role must be placed below the bot role. Please contact a staff member.'
+      );
       return;
     }
 
     if (member.roles.cache.has(role.id)) {
-      await interaction.reply({
-        content: '✅ You are already verified. Welcome to Streets of LA!',
-        ephemeral: true,
-      });
+      await interaction.editReply(
+        '✅ You are already verified. Welcome back to **333 PVP**!'
+      );
       return;
     }
 
-    await member.roles.add(role, 'Verified through the Streets of LA verification button');
+    await member.roles.add(
+      role,
+      `Verified through the 333 PVP verification panel by ${interaction.user.tag}`
+    );
 
-    await interaction.reply({
-      content: '✅ Verification complete! Welcome to Streets of LA.',
-      ephemeral: true,
-    });
+    await interaction.editReply(
+      '✅ **Verification complete!** You now have access to **333 PVP**. Welcome to the city.'
+    );
 
-    console.log(`Verified ${interaction.user.tag} (${interaction.user.id})`);
+    console.log(
+      `Verified ${interaction.user.tag} (${interaction.user.id}) in ${interaction.guild.name}`
+    );
   } catch (error) {
     console.error('Verification failed:', error);
 
-    const response = {
-      content: 'Something went wrong while verifying you. Please contact staff.',
-      ephemeral: true,
-    };
+    const errorMessage =
+      'Something went wrong while verifying you. Please contact a staff member.';
 
-    if (interaction.replied || interaction.deferred) {
-      await interaction.followUp(response).catch(() => {});
+    if (interaction.deferred || interaction.replied) {
+      await interaction.editReply(errorMessage).catch(() => {});
     } else {
-      await interaction.reply(response).catch(() => {});
+      await interaction.reply({
+        content: errorMessage,
+        ephemeral: true,
+      }).catch(() => {});
     }
   }
 });
@@ -208,14 +229,19 @@ client.on(Events.Error, (error) => {
   console.error('Discord client error:', error);
 });
 
-// Railway health endpoint.
+client.on(Events.Warn, (warning) => {
+  console.warn('Discord client warning:', warning);
+});
+
 const port = Number(process.env.PORT || 3000);
+
 const server = http.createServer((_request, response) => {
-  response.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' });
+  response.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
   response.end(
-    client.isReady()
-      ? 'Streets of LA Verify Bot is online.'
-      : 'Streets of LA Verify Bot is starting.'
+    JSON.stringify({
+      service: '333-pvp-verify-bot',
+      status: client.isReady() ? 'online' : 'starting',
+    })
   );
 });
 
@@ -226,7 +252,7 @@ server.listen(port, '0.0.0.0', () => {
 client.login(process.env.DISCORD_TOKEN);
 
 function shutdown(signal) {
-  console.log(`${signal} received. Closing the bot.`);
+  console.log(`${signal} received. Shutting down...`);
   server.close();
   client.destroy();
   process.exit(0);

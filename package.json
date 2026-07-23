@@ -1,8 +1,8 @@
 {
-  "name": "streets-of-la-verify-bot",
-  "version": "1.0.0",
+  "name": "333-pvp-verify-bot",
+  "version": "2.0.0",
   "private": true,
-  "description": "Premium Discord verification bot for Streets of LA",
+  "description": "Premium Discord verification bot for the 333 PVP city",
   "main": "index.js",
   "type": "commonjs",
   "scripts": {
